@@ -8,6 +8,13 @@
 
 namespace BLAF
 {
+	struct KeyState
+	{
+		bool isPressed = false;
+		bool wasPressed = false;
+		bool wasReleased = true;
+	};
+
 	/**	@brief Input (manager) class.
 	*
 	*	This class is responsible for managing framework's input.
@@ -75,49 +82,137 @@ namespace BLAF
 		*/
 		void MousePositionHandling(float absoluteX, float absoluteY, float relativeX, float relativeY);
 
-		/** @brief Scan code to Key code converter method.
-		*	
-		*	Converts platform dependent scan code to platform independent framework's key code.
-		* 
-		*	@param scanCode - Scan code of key.
-		* 
-		*	@param parameter0 - First platform specific parameter.
-		* 
-		*	@param paremeter1 - Second platform specific parameter.
-		* 
-		*	@return Key code.
-		*/
-		static KeyCodes ConvertScanCodeToKeyCodes(uint16_t scanCode, bool parameter0, bool parameter1);
+		
+		struct KeyboardInputMap
+		{
+			KeyState keys[static_cast<int>(KeyCodes::MAX)];
+		};
 
-		/** @brief Key code to String of key converter method.
-		*
-		*	Converts framework's key code to the string representation of key code.
-		*
-		*	@param scanCode - Key code.
-		* 
-		*	@return String of key code.
+
+		static KeyState GetKeyState(KeyCodes keyCode);
+
+		/** @brief Is specified key was just pressed? 
+		*	
+		*	@param keyCode - Key to check is it was just pressed.
+		*	
+		*	@return True, if was just pressed. Otherwise False.
 		*/
-		static std::string GetKeyCodeString(KeyCodes keyCode);
+		static bool OnKeyPressed(KeyCodes keyCode);
+		
+		/** @brief Is specified key was just released?
+		*
+		*	@param keyCode - Key to check is it was just released.
+		*
+		*	@return True, if was just released. Otherwise False.
+		*/
+		static bool OnKeyReleased(KeyCodes keyCode);
+
+		/** @brief Is specified key holding?
+		*
+		*	@param keyCode - Key to check is it holding.
+		*
+		*	@return True, if it's holding. Otherwise False.
+		*/
+		static bool IsKeyHolding(KeyCodes keyCode);
+
+
+		/** @brief Get absolute mouse position by X (Horizontal).
+		* 
+		*	@return Absolute mouse position by X (Horizontal).
+		*/
+		static int32_t GetMouseX();
+
+		/** @brief Get absolute mouse position by Y (Vertical).
+		*
+		*	@return Absolute mouse position by Y (Vertical).
+		*/
+		static int32_t GetMouseY();
+
+		/** @brief Set absolute mouse position by X (Horizontal).
+		*
+		*	@param newX - New absolute mouse position by X (Horizontal).
+		*/
+		static void SetMouseX(int32_t newX);
+
+		/** @brief Set absolute mouse position by Y (Vertical).
+		*
+		*	@param newY - New absolute mouse position by Y (Vertical).
+		*/
+		static void SetMouseY(int32_t newY);
+		
+		/** @brief Set absolute mouse position.
+		*
+		*	@param newX - New absolute mouse position by X (Horizontal).
+		* 
+		*	@param newY - New absolute mouse position by Y (Vertical).
+		*/
+		static void SetMousePosition(int32_t newX, int32_t newY);
+
+		/** @brief Get mouse delta by X (Horizontal).
+		*
+		*	@return Mouse delta by X (Horizontal).
+		*/
+		static float GetMouseDeltaX();
+
+		/** @brief Get mouse delta by Y (Vertical).
+		*
+		*	@return Mouse delta by Y (Vertical).
+		*/
+		static float GetMouseDeltaY();
 
 	private:
-		/** @brief Mouse deltas by X and Y. */
-		float mMouseDeltaX, mMouseDeltaY;
+		void UpdateKeyboardInput();
 
-		/** @brief Absolute mouse positions by X and Y.
+		void UpdateMouseInput();
+
+		void UpdateGamepadInput();
+
+
+		/** @brief Map of input keys. */
+		static KeyboardInputMap mKeyboard;
+
+
+		/** @brief Mouse delta by X. */
+		static float mMouseDeltaX;
+
+		/** @brief Mouse delta by Y. */
+		static float mMouseDeltaY;
+
+
+		/** @brief Absolute mouse position by X.
 		*	
 		*	Absolute - relative to screens.
 		*/
-		int32_t mMouseX, mMouseY;
+		static int32_t mMouseX;
 
-		/** @brief Relative mouse positions by X and Y.
+		/** @brief Absolute mouse position by Y.
+		*
+		*	Absolute - relative to screens.
+		*/
+		static int32_t mMouseY;
+
+
+		/** @brief Relative mouse position by Y.
 		*
 		*	Relative - relative to framework's window.
 		*/
-		int32_t mMouseRelX, mMouseRelY;
+		static int32_t mMouseRelX;
+
+		/** @brief Relative mouse position by X.
+		*
+		*	Relative - relative to framework's window.
+		*/
+		static int32_t mMouseRelY;
+
 
 		/** @brief Wheel scroll. */			// <---- NEED TO BE REDACTED!
-		float mWheel;
+		static float mWheel;
+
+
+		/** @brief Array of connected gamepads. */
+		bool mGamepads[4];
 	};
+
 }
 
 #endif

@@ -5,12 +5,19 @@
 
 #include <window/window.h>
 #include <Windows.h>
+#include <windowsx.h>
 #include <logger/logger.h>
 
 namespace BLAF
 {
 	Input* globalInputPointer = nullptr;
 	long windowFlags;
+	int16_t relativeMouseX, relativeMouseY = 0;
+	
+	int16_t windowX, windowY = 0;
+	DefaultCursors cursorToChange;
+	bool wasFocused = false;
+	bool updateData = false;
 
 	// Convert std::string to wstring (LPCWSTR)
 	std::wstring UTF8toUTF16(const std::string& str)
@@ -36,6 +43,82 @@ namespace BLAF
 		result.pop_back();
 		return result;
 	};
+	
+	//void ChangeCursor(DefaultCursors cursor)
+	void ChangeCursor(DefaultCursors cursor)
+	{
+		switch (cursor)
+		{
+		case DefaultCursors::Arrow:
+			SetCursor(LoadCursorW(NULL, IDC_ARROW));
+			break;
+		case DefaultCursors::Ibeam:
+			SetCursor(LoadCursorW(NULL, IDC_IBEAM));
+			break;
+		case DefaultCursors::Wait:
+			SetCursor(LoadCursorW(NULL, IDC_WAIT));
+			break;
+		case DefaultCursors::Cross:
+			SetCursor(LoadCursorW(NULL, IDC_CROSS));
+			break;
+		case DefaultCursors::UpArrow:
+			SetCursor(LoadCursorW(NULL, IDC_UPARROW));
+			break;
+		case DefaultCursors::ResizeNWSE:
+			SetCursor(LoadCursorW(NULL, IDC_SIZENWSE));
+			break;
+		case DefaultCursors::ResizeNESW:
+			SetCursor(LoadCursorW(NULL, IDC_SIZENESW));
+			break;
+		case DefaultCursors::ResizeHorizontal:
+			SetCursor(LoadCursorW(NULL, IDC_SIZEWE));
+			break;
+		case DefaultCursors::ResizeVertical:
+			SetCursor(LoadCursorW(NULL, IDC_SIZENS));
+			break;
+		case DefaultCursors::Move:
+			SetCursor(LoadCursorW(NULL, IDC_SIZEALL));
+			break;
+		case DefaultCursors::Denied:
+			SetCursor(LoadCursorW(NULL, IDC_NO));
+			break;
+		case DefaultCursors::Hand:
+			SetCursor(LoadCursorW(NULL, IDC_HAND));
+			break;
+		case DefaultCursors::Loading:
+			SetCursor(LoadCursorW(NULL, IDC_APPSTARTING));
+			break;
+		case DefaultCursors::Help:
+			SetCursor(LoadCursorW(NULL, IDC_HELP));
+			break;
+		case DefaultCursors::Pin:
+			SetCursor(LoadCursorW(NULL, IDC_PIN));
+			break;
+		case DefaultCursors::Person:
+			SetCursor(LoadCursorW(NULL, IDC_PERSON));
+			break;
+		default:
+			SetCursor(LoadCursorW(NULL, IDC_ARROW));
+			break;
+		}
+	}
+
+	void UpdateMouseLock(bool shouldBeEnabled, int32_t left, int32_t top, int32_t right, int32_t bottom)
+	{
+		if (shouldBeEnabled)
+		{
+			RECT windowRect = {
+				left,
+				top,
+				right,
+				bottom };
+			ClipCursor(&windowRect);
+		}
+		else
+		{
+			ClipCursor(NULL);
+		}
+	}
 
 
 	// --Monitors detection--
@@ -92,31 +175,68 @@ namespace BLAF
 	{
 		switch (msg)
 		{
+		// Window created.
 		case WM_CREATE:
 			break;
+
+		// Window destroyed. (Closed)
 		case WM_DESTROY:
 			Log_INFO("(WIN32) Window destroyed!");
 			PostQuitMessage(0);
 			break;
+
+		// Window closed.
 		case WM_CLOSE:
 			DestroyWindow(hWnd);
 			break;
-		case WM_INPUT:{
+
+		// Window moved.
+		case WM_MOVE:
+			windowX = LOWORD(lp);
+			windowY = HIWORD(lp);
+			updateData = true;
+			break;
+
+		// Raw input update.
+		case WM_INPUT:
+		{
 			if (globalInputPointer)
 			{
 				globalInputPointer->InputHandling(reinterpret_cast<void*>(lp));
-			}
-			break;
-		}
-		case WM_MOUSEMOVE: {
-			if (globalInputPointer)
-			{
-				globalInputPointer->MousePositionHandling(0.0f, 0.0f, LOWORD(lp), HIWORD(lp));
+				POINT mousePoint;
+				GetCursorPos(&mousePoint);
+				globalInputPointer->MousePositionHandling(mousePoint.x, mousePoint.y, relativeMouseX, relativeMouseY);
 			}
 			break;
 		}
 
-		default: return DefWindowProc(hWnd, msg, wp, lp);
+		case WM_SETFOCUS:
+			//Log_LOG("SET FOCUS message.");
+			wasFocused = true;
+			updateData = true;
+			break;
+
+		case WM_KILLFOCUS:
+			//Log_LOG("KILL FOCUS message.");
+			wasFocused = false;
+			updateData = true;
+			ClipCursor(NULL);
+			break;
+
+		// Mouse moved.
+		case WM_MOUSEMOVE:
+			relativeMouseX = GET_X_LPARAM(lp);
+			relativeMouseY = GET_Y_LPARAM(lp);
+			break;
+
+		case WM_SETCURSOR:
+			if (LOWORD(lp) == HTCLIENT)
+			{
+				ChangeCursor(cursorToChange);
+			}
+			break;
+
+		//default: return DefWindowProc(hWnd, msg, wp, lp);
 		}
 		return DefWindowProc(hWnd, msg, wp, lp);
 	}
@@ -149,6 +269,7 @@ namespace BLAF
 		mProperties.disableMinimize = true;
 
 		mCursor = DefaultCursors::Arrow;
+		cursorToChange = mCursor;
 
 		// Input manager
 		mInputPointer = input;
@@ -157,7 +278,7 @@ namespace BLAF
 		// Creating window class
 		WNDCLASS winclass{};
 		//winclass.hIcon = LoadIcon(NULL, IDI_ASTERISK);
-		//winclass.hCursor = LoadCursor(nullptr, IDC_CROSS);
+		//winclass.hCursor = LoadCursor(nullptr, IDC_ARROW);
 		winclass.hInstance = GetModuleHandle(nullptr);
 		winclass.lpfnWndProc = MessageHandling;
 		winclass.lpszClassName = L"blafWndClass";
@@ -228,6 +349,32 @@ namespace BLAF
 
 		uint8_t monitorID = GetMonitorIndex(GetPrivateNativeWindow(mNativeWindow));
 		mProperties.monitor = monitorID;
+
+		if (updateData)
+		{
+			//ChangeCursor(mCursor);
+			bHasFocus = wasFocused;
+			if (!bHasFocus)
+			{
+				//ShowCursor(true);
+			}
+			else
+			{
+				//ShowCursor(bMouseShow);
+				
+				RECT winRectAdjust = { 0, 0, mProperties.width, mProperties.height };
+				AdjustWindowRect(&winRectAdjust, windowFlags, false);
+				mProperties.x = windowX + winRectAdjust.left;
+				mProperties.y = windowY + winRectAdjust.top;
+				UpdateMouseLock(bMouseLock,
+					mProperties.x - winRectAdjust.left,
+					mProperties.y - winRectAdjust.top,
+					mProperties.x + winRectAdjust.right,
+					mProperties.y + mProperties.height);
+			}
+			
+			updateData = false;
+		}
 
 		while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
 		{
@@ -360,68 +507,50 @@ namespace BLAF
 		mProperties.vsync = enabled;
 	}
 
-	void ChangeCursor(DefaultCursors cursor)
-	{
-		switch (cursor)
-		{
-		case DefaultCursors::Arrow:
-			SetCursor(LoadCursorW(NULL, IDC_ARROW));
-			break;
-		case DefaultCursors::Ibeam:
-			SetCursor(LoadCursorW(NULL, IDC_IBEAM));
-			break;
-		case DefaultCursors::Wait:
-			SetCursor(LoadCursorW(NULL, IDC_WAIT));
-			break;
-		case DefaultCursors::Cross:
-			SetCursor(LoadCursorW(NULL, IDC_CROSS));
-			break;
-		case DefaultCursors::UpArrow:
-			SetCursor(LoadCursorW(NULL, IDC_UPARROW));
-			break;
-		case DefaultCursors::ResizeNWSE:
-			SetCursor(LoadCursorW(NULL, IDC_SIZENWSE));
-			break;
-		case DefaultCursors::ResizeNESW:
-			SetCursor(LoadCursorW(NULL, IDC_SIZENESW));
-			break;
-		case DefaultCursors::ResizeHorizontal:
-			SetCursor(LoadCursorW(NULL, IDC_SIZEWE));
-			break;
-		case DefaultCursors::ResizeVertical:
-			SetCursor(LoadCursorW(NULL, IDC_SIZENS));
-			break;
-		case DefaultCursors::Move:
-			SetCursor(LoadCursorW(NULL, IDC_SIZEALL));
-			break;
-		case DefaultCursors::Denied:
-			SetCursor(LoadCursorW(NULL, IDC_NO));
-			break;
-		case DefaultCursors::Hand:
-			SetCursor(LoadCursorW(NULL, IDC_HAND));
-			break;
-		case DefaultCursors::Loading:
-			SetCursor(LoadCursorW(NULL, IDC_APPSTARTING));
-			break;
-		case DefaultCursors::Help:
-			SetCursor(LoadCursorW(NULL, IDC_HELP));
-			break;
-		case DefaultCursors::Pin:
-			SetCursor(LoadCursorW(NULL, IDC_PIN));
-			break;
-		case DefaultCursors::Person:
-			SetCursor(LoadCursorW(NULL, IDC_PERSON));
-			break;
-		default:
-			SetCursor(LoadCursorW(NULL, IDC_ARROW));
-			break;
-		}
-	}
-
 	void Window::SetCursor(DefaultCursors cursor)
 	{
-		ChangeCursor(cursor);
+		//ChangeCursor(cursor);
 		mCursor = cursor;
+		cursorToChange = mCursor;
+	}
+
+	void Window::Focus()
+	{
+		SetFocus(GetPrivateNativeWindow(mNativeWindow));
+	}
+
+	bool Window::HasFocus()
+	{
+		return bHasFocus;
+	}
+
+	void Window::SetCursorVisible(bool visible)
+	{
+		bMouseShow = visible;
+		ShowCursor(visible);
+	}
+
+	bool Window::IsCursorVisible()
+	{
+		return bMouseShow;
+	}
+
+	void Window::SetMouseLock(bool enabled)
+	{
+		bMouseLock = enabled;
+		// Adjusting window size to client area AGAIN AGAIN AGAIN!!!
+		RECT winRectAdjust = { 0, 0, mProperties.width, mProperties.height };
+		AdjustWindowRect(&winRectAdjust, windowFlags, false);
+		UpdateMouseLock(enabled,
+			mProperties.x - winRectAdjust.left,
+			mProperties.y - winRectAdjust.top,
+			mProperties.x + winRectAdjust.right,
+			mProperties.y + mProperties.height);
+	}
+
+	bool Window::IsMouseLocked()
+	{
+		return bMouseLock;
 	}
 
 }

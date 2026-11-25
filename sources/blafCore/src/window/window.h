@@ -104,6 +104,21 @@ namespace BLAF
 		*	@param cursor - Type of default cursor.
 		*/
 		void SetCursor(DefaultCursors cursor);
+		
+		/** @brief Set focus to framework's window.	*/
+		void Focus();
+
+		/** @brief Set mouse cursor visibility.
+		*
+		*	@param visible - Visible or not visible mouse cursor?
+		*/
+		void SetCursorVisible(bool visible);
+
+		/** @brief Set mouse locked to window.
+		*
+		*	@param enabled - Lock or Unlock mouse?
+		*/
+		void SetMouseLock(bool enabled);
 
 		/** @} */
 
@@ -167,7 +182,23 @@ namespace BLAF
 		*/
 		const inline DefaultCursors GetCursor() { return mCursor; };
 
-		//inline bool IsWindowOpened() { return true; }
+		/** @brief Is framework's window has focus?
+		*
+		*	@return True, if window has focus. Otherwise False.
+		*/
+		bool HasFocus();
+
+		/** @brief Is mouse cursor visible?
+		*
+		*	@return True, if mouse cursor visible. Otherwise False.
+		*/
+		bool IsCursorVisible();
+
+		/** @brief Is mouse locked to window?
+		*
+		*	@return True, if mouse locked. Otherwise False.
+		*/
+		bool IsMouseLocked();
 
 		void* GetNativeWindow() { return mNativeWindow; }
 
@@ -177,6 +208,14 @@ namespace BLAF
 		Window(const Window&) = delete;
 		Window& operator=(const Window&) = delete;
 
+		/** @brief Indicates whether framework's window has focus. */
+		bool bHasFocus = false;
+
+		/** @brief Indicates whether mouse cursor is showing. */
+		bool bMouseShow = true;
+
+		/** @brief Indicates whether mouse is locked at window. */
+		bool bMouseLock = false;
 
 		/** @brief Window properties (Position, Size, Title, Fullscreen mode, etc). */
 		WindowProperties mProperties;
