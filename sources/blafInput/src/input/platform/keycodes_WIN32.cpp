@@ -1,5 +1,7 @@
-//
-//
+// (input\platform\keycodes_WIN32.cpp) This file is part of BLAF Input module.
+// Licensed under the MIT License. See LICENSE file in the project root for full.
+
+#ifdef BLAF_TARGET_WINDOWS
 
 #include <input/keycodes.h>
 
@@ -484,3 +486,5 @@ namespace BLAF
 		return "Undefined";
 	}
 }
+
+#endif

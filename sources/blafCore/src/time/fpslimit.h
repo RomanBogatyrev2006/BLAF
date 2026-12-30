@@ -6,16 +6,31 @@
 
 namespace BLAF
 {
-	/// NEED COMMENTS!!!
+	/** @brief FPS limiter class.
+	*	
+	*	Handles FPS Limit.
+	*/
 	class FPSLimiter
 	{
 	public:
-		
+		/** @brief Begin frame method.
+		*
+		*	Calls on every begining of application update.
+		*/
 		void BeginFrame();
 
+		/** @brief End frame method.
+		*
+		*	Calls on every ending of application update.
+		*/
 		void EndFrame();
 
+		/** @brief Set FPS limit.
+		*	
+		*	@param fps - target FPS to limit. (If 0 -> limit disabled)
+		*/
 		static void SetLimit(uint16_t fps);
+
 
 		static void SetEnabled(bool enabled);
 
@@ -23,6 +38,7 @@ namespace BLAF
 		static inline bool sEnabled = false;
 		static inline uint16_t sTargetFPS = 60;
 	};
+
 }
 
 #endif

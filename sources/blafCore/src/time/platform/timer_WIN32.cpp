@@ -77,12 +77,16 @@ namespace BLAF
 
 	double Timer::DeltaTime() { return sDeltaTime; }
 
-	uint32_t Timer::GetFPS() { return sFPS; }
+	uint32_t Timer::GetFPS()
+	{
+		return sFPS;
+	}
 
 	double Timer::GetFrameTime()
 	{
 		return sFPS > 0 ? (1000.0 / static_cast<double>(sFPS)) : 0.0;
 	}
+
 }
 
 #endif

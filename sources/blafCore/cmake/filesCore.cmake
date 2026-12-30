@@ -3,6 +3,7 @@ set(BLAFCORE_CORE_HEADERS
 	src/core/launchArgs.h
 	src/core/entrypoint.h
 	src/core/core.h
+	src/core/defaultTypes.h
 )
 
 set(BLAFCORE_CORE_SOURCES

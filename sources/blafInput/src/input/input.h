@@ -5,38 +5,32 @@
 #define BLAFINPUT_INPUT_INPUT_H
 
 #include "keycodes.h"
+#include "structs.h"
 
 namespace BLAF
 {
-	struct KeyState
-	{
-		bool isPressed = false;
-		bool wasPressed = false;
-		bool wasReleased = true;
-	};
-
 	/**	@brief Input (manager) class.
 	*
 	*	This class is responsible for managing framework's input.
-	*	Supports raw input of keyboard and mouse!
+	*	Supports raw input of keyboard, mouse and gamepad (not raw).
 	*/
 	class Input
 	{
 	public:
 		/** @brief Constructor of class. */
-		Input();
+		Input(bool handleInputWithoutFocus = false);
 
 		/** @brief Initialize method.
 		*
-		*	Initializes application's timer.
+		*	Initializes input manager.
 		* 
 		*	@return True, if initialized successfully. Otherwise False.
 		*/
-		bool Initialize(void* nativeWindow);
+		bool Initialize(void* windowPointer);
 
 		/** @brief Deinitialize method.
 		*
-		*	Deinitializes application's timer.
+		*	Deinitializes input manager.
 		*/
 		void Deinitialize();
 
@@ -55,8 +49,11 @@ namespace BLAF
 		/** @brief Update method.
 		*
 		*	Calls on every application update.
+		*	
+		*	@param deltaTime - Delta time for consistent time-based
+		*	calculations, regardless of current FPS.
 		*/
-		void Update(float DeltaTime);
+		void Update(float deltaTime);
 
 		/** @brief Input handling method.
 		*
@@ -70,7 +67,8 @@ namespace BLAF
 		/** @brief Mouse position handling method.
 		*
 		*	Handles mouse positions (Absolute and Relative).
-		*	This needs to be called on every mouse movement event/message of window.
+		*	This needs to be called on every mouse movement
+		*	event/message of window.
 		*
 		*	@param absoluteX - Absolute position of mouse by X.
 		* 
@@ -88,8 +86,88 @@ namespace BLAF
 			KeyState keys[static_cast<int>(KeyCodes::MAX)];
 		};
 
+		struct MouseInputMap
+		{
+			KeyState keys[static_cast<int>(MouseCodes::MAX)];
+		};
 
-		static KeyState GetKeyState(KeyCodes keyCode);
+
+		/**	@name Setters
+		*	@{
+		*/
+
+		/** @brief Set absolute mouse position by X (Horizontal).
+		*
+		*	@param newX - New absolute mouse position by X (Horizontal).
+		*/
+		void SetMouseX(int32_t newX);
+
+		/** @brief Set absolute mouse position by Y (Vertical).
+		*
+		*	@param newY - New absolute mouse position by Y (Vertical).
+		*/
+		void SetMouseY(int32_t newY);
+
+		/** @brief Set absolute mouse position.
+		*
+		*	@param newX - New absolute mouse position by X (Horizontal).
+		*
+		*	@param newY - New absolute mouse position by Y (Vertical).
+		*/
+		void SetMousePosition(int32_t newX, int32_t newY);
+		
+		/** @} */
+
+
+		/**	@name Getters
+		*	@{
+		*/
+
+		/** @brief Get key state of specified key code. */
+		KeyState GetKeyState(KeyCodes keyCode);
+
+		/** @brief Get absolute mouse position by X (Horizontal).
+		*
+		*	@return Absolute mouse position by X (Horizontal).
+		*/
+		int32_t GetMouseX();
+
+		/** @brief Get absolute mouse position by Y (Vertical).
+		*
+		*	@return Absolute mouse position by Y (Vertical).
+		*/
+		int32_t GetMouseY();
+
+		/** @brief Get relative mouse position by X (Horizontal).
+		*
+		*	@return Relative (to window) mouse position by X (Horizontal).
+		*/
+		int32_t GetMouseRelativeX();
+
+		/** @brief Get relative mouse position by Y (Vertical).
+		*
+		*	@return Relative (to window) mouse position by Y (Vertical).
+		*/
+		int32_t GetMouseRelativeY();
+
+		/** @brief Get mouse delta by X (Horizontal).
+		*
+		*	@return Mouse delta by X (Horizontal).
+		*/
+		float GetMouseDeltaX();
+
+		/** @brief Get mouse delta by Y (Vertical).
+		*
+		*	@return Mouse delta by Y (Vertical).
+		*/
+		float GetMouseDeltaY();
+
+		/** @} */
+
+
+		/**	@name Input methods
+		*	@{
+		*/
 
 		/** @brief Is specified key was just pressed? 
 		*	
@@ -97,7 +175,7 @@ namespace BLAF
 		*	
 		*	@return True, if was just pressed. Otherwise False.
 		*/
-		static bool OnKeyPressed(KeyCodes keyCode);
+		bool OnKeyPressed(KeyCodes keyCode);
 		
 		/** @brief Is specified key was just released?
 		*
@@ -105,7 +183,7 @@ namespace BLAF
 		*
 		*	@return True, if was just released. Otherwise False.
 		*/
-		static bool OnKeyReleased(KeyCodes keyCode);
+		bool OnKeyReleased(KeyCodes keyCode);
 
 		/** @brief Is specified key holding?
 		*
@@ -113,104 +191,127 @@ namespace BLAF
 		*
 		*	@return True, if it's holding. Otherwise False.
 		*/
-		static bool IsKeyHolding(KeyCodes keyCode);
+		bool IsKeyHolding(KeyCodes keyCode);
 
 
-		/** @brief Get absolute mouse position by X (Horizontal).
-		* 
-		*	@return Absolute mouse position by X (Horizontal).
-		*/
-		static int32_t GetMouseX();
-
-		/** @brief Get absolute mouse position by Y (Vertical).
+		/** @brief Is specified mouse button was just pressed?
 		*
-		*	@return Absolute mouse position by Y (Vertical).
-		*/
-		static int32_t GetMouseY();
-
-		/** @brief Set absolute mouse position by X (Horizontal).
+		*	@param mouseCode - Mouse button to check is it was just pressed.
 		*
-		*	@param newX - New absolute mouse position by X (Horizontal).
+		*	@return True, if was just pressed. Otherwise False.
 		*/
-		static void SetMouseX(int32_t newX);
+		bool OnMouseButtonPressed(MouseCodes mouseCode);
 
-		/** @brief Set absolute mouse position by Y (Vertical).
+		/** @brief Is specified mouse button was just released?
 		*
-		*	@param newY - New absolute mouse position by Y (Vertical).
+		*	@param mouseCode - Mouse button to check is it was just released.
+		*
+		*	@return True, if was just released. Otherwise False.
 		*/
-		static void SetMouseY(int32_t newY);
+		bool OnMouseButtonReleased(MouseCodes mouseCode);
+
+		/** @brief Is specified mouse button holding?
+		*
+		*	@param mouseCode - Mouse button to check is it holding.
+		*
+		*	@return True, if it's holding. Otherwise False.
+		*/
+		bool IsMouseButtonHolding(MouseCodes mouseCode);
+
+		/** @} */
 		
-		/** @brief Set absolute mouse position.
-		*
-		*	@param newX - New absolute mouse position by X (Horizontal).
-		* 
-		*	@param newY - New absolute mouse position by Y (Vertical).
-		*/
-		static void SetMousePosition(int32_t newX, int32_t newY);
 
-		/** @brief Get mouse delta by X (Horizontal).
-		*
-		*	@return Mouse delta by X (Horizontal).
+		/**	@name Gamepad control
+		*	@{
 		*/
-		static float GetMouseDeltaX();
 
-		/** @brief Get mouse delta by Y (Vertical).
+		/** @brief Add rumble (vibration) effect to gamepad.
 		*
-		*	@return Mouse delta by Y (Vertical).
+		*	@param duration - Duration of rumble effect.
+		*
+		*	@param motorLeft - Strength of left rumble motor.
+		*
+		*	@param motorRight - Strength of right rumble motor.
 		*/
-		static float GetMouseDeltaY();
+		void AppendRumble(float duration, float motorLeft, float motorRight);
+
+		/** @brief Clear all rumble (vibration) effects from gamepad. */
+		void ClearRumble();
+
+		/** @} */
 
 	private:
+		/** @brief Update keyboard input. */
 		void UpdateKeyboardInput();
 
+		/** @brief Update mouse input. */
 		void UpdateMouseInput();
 
-		void UpdateGamepadInput();
+		/** @brief Update gamepad input. */
+		void UpdateGamepadInput(float deltaTime);
+
+
+		void* mWindowPointer;
+
+		bool bInputWithoutFocus;
 
 
 		/** @brief Map of input keys. */
 		static KeyboardInputMap mKeyboard;
 
+		/** @brief Map of mouse buttons. */
+		static MouseInputMap mMouse;
+
 
 		/** @brief Mouse delta by X. */
-		static float mMouseDeltaX;
+		float mMouseDeltaX;
 
 		/** @brief Mouse delta by Y. */
-		static float mMouseDeltaY;
+		float mMouseDeltaY;
 
 
 		/** @brief Absolute mouse position by X.
 		*	
 		*	Absolute - relative to screens.
 		*/
-		static int32_t mMouseX;
+		int32_t mMouseX;
 
 		/** @brief Absolute mouse position by Y.
 		*
 		*	Absolute - relative to screens.
 		*/
-		static int32_t mMouseY;
+		int32_t mMouseY;
 
 
 		/** @brief Relative mouse position by Y.
 		*
 		*	Relative - relative to framework's window.
 		*/
-		static int32_t mMouseRelX;
+		int32_t mMouseRelX;
 
 		/** @brief Relative mouse position by X.
 		*
 		*	Relative - relative to framework's window.
 		*/
-		static int32_t mMouseRelY;
+		int32_t mMouseRelY;
 
 
-		/** @brief Wheel scroll. */			// <---- NEED TO BE REDACTED!
-		static float mWheel;
+		/** @brief How much mouse wheel was scrolled. */
+		float mWheel;
 
 
 		/** @brief Array of connected gamepads. */
-		bool mGamepads[4];
+		GamepadInfo mGamepads[4];
+
+		/** @brief Array of gamepad rumbles (vibrations) */
+		std::vector<Rumble> mRumbles;
+
+		/** @brief Current strength of left rumble motor. */
+		float mRumbleLeftMotor;
+
+		/** @brief Current strength of right rumble motor. */
+		float mRumbleRightMotor;
+
 	};
 
 }

@@ -36,10 +36,9 @@ namespace BLAF
 		{
 			static_cast<std::ofstream*>(mFile)->close();
 		}
-		
 	}
 
-	void Logger::Log(LogLevel level, const std::string& message)
+	void Logger::Log(LogLevel level, const std::string& message, bool logToFile)
 	{
 #ifdef _DEBUG
 		time_t raw_time;
@@ -59,7 +58,7 @@ namespace BLAF
 			message << std::endl;
 
 		WriteToConsole(level, builder.str());
-		WriteToFile(level, builder.str());
+		if (logToFile) { WriteToFile(level, builder.str()); }
 #else
 		if (static_cast<std::ofstream*>(mFile)->is_open())
 		{
@@ -79,7 +78,7 @@ namespace BLAF
 				std::setw(2) << std::setfill('0') << time_info.tm_sec << "| " <<
 				message << std::endl;
 
-			WriteToFile(level, builder.str());
+			if (logToFile) { WriteToFile(level, builder.str()); }
 			
 		}
 #endif
@@ -119,6 +118,8 @@ namespace BLAF
 
 	void Logger::WriteToFile(LogLevel level, const std::string& message)
 	{
+		//std::cout << "mFile address: " << &mFile << '\n';
+		//std::cout << "mFile value:   " << mFile << '\n';
 		if (static_cast<std::ofstream*>(mFile)->is_open())
 		{
 			*static_cast<std::ofstream*>(mFile) << message;
@@ -141,30 +142,31 @@ namespace BLAF
 
 	// --Shortcuts--
 
-	void Log_LOG(const std::string& message)
+	void Log_LOG(const std::string& message, bool logToFile)
 	{
-		Application::logger->Log(LogLevel::Log, message);
+		Application::GetLogger()->Log(LogLevel::Log, message, logToFile);
 	}
 	
-	void Log_INFO(const std::string& message)
+	void Log_INFO(const std::string& message, bool logToFile)
 	{
-		Application::logger->Log(LogLevel::Info, message);
+		Application::GetLogger()->Log(LogLevel::Info, message, logToFile);
 	}
 	
-	void Log_WARNING(const std::string& message)
+	void Log_WARNING(const std::string& message, bool logToFile)
 	{
-		Application::logger->Log(LogLevel::Warning, message);
+		Application::GetLogger()->Log(LogLevel::Warning, message, logToFile);
 	}
 	
-	void Log_ERROR(const std::string& message)
+	void Log_ERROR(const std::string& message, bool logToFile)
 	{
-		Application::logger->Log(LogLevel::Error, message);
+		Application::GetLogger()->Log(LogLevel::Error, message, logToFile);
 	}
 	
-	void Log_FATAL(const std::string& message)
+	void Log_FATAL(const std::string& message, bool logToFile)
 	{
-		Application::logger->Log(LogLevel::Fatal, message);
+		Application::GetLogger()->Log(LogLevel::Fatal, message, logToFile);
 	}
 
 }
+
 #endif

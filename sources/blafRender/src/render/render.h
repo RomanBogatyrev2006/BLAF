@@ -4,6 +4,8 @@
 #ifndef BLAFRENDER_RENDER_RENDER_H
 #define BLAFRENDER_RENDER_RENDER_H
 
+#include <logger/logger.h>
+
 namespace BLAF
 {
 	/**	@brief Renderer class. (Interface)
@@ -17,7 +19,7 @@ namespace BLAF
 		*
 		*	Initializes renderer.
 		*/
-		virtual bool Initialize() = 0;
+		virtual bool Initialize(Logger* logger) = 0;
 
 		/** @brief Deinitialize method.
 		*
@@ -30,6 +32,12 @@ namespace BLAF
 		*	Render graphics. Calls on every application update.
 		*/
 		virtual void Render() = 0;
+
+		/** @brief Is initialized?
+		*	
+		*	I guess...
+		*/
+		virtual bool IsInitialized() = 0;
 
 	};
 

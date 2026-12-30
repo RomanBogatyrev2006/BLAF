@@ -23,7 +23,10 @@ namespace BLAF
 	{
 	public:
 		/** @brief Constructor of class. */
-		Application(LaunchArguments launchArgs);
+		Application(LaunchArguments launchArgs,
+					const std::string& pathToAssets,
+					const std::string& pathToRenderers
+		);
 		
 		/** @brief Destructor of class. */
 		virtual ~Application();
@@ -36,7 +39,7 @@ namespace BLAF
 		*	@return True, if application is running. Otherwise False.
 		*/
 		const bool IsRunning() { return bRunning; }
-		
+
 
 		/** @brief Post construct method. Calls at end of class construction (Overridable). */
 		virtual void PostConstruct();
@@ -48,24 +51,17 @@ namespace BLAF
 		virtual void Render();
 
 
-		/**
-		*	@name Public modules
-		*	@{
-		*/
-
-		/** @brief Logger module. */
-		inline static Logger* logger = 0;
-
-		/** @brief Renderer. */
-		//inline static Renderer* renderer = 0;
-
-		/** @} */
+		//__declspec(dllexport) static Logger * GetLogger();
+		static Logger * GetLogger();
 
 	protected:
 		/**
 		*	@name Protected modules
 		*	@{
 		*/
+
+		/** @brief Logger module. */
+		inline static Logger* logger = 0;
 
 		/** @brief Timer. */
 		inline static Timer* mTimer = 0;
@@ -76,15 +72,24 @@ namespace BLAF
 		/** @brief Input/ */
 		inline static Input* mInput = 0;
 
+		/** @brief Renderer. */
+		inline static Renderer* mRenderer = 0;
+
 		/** @} */
 
 	private:
 		/** @brief Indicates whether application is currently running. */
 		bool bRunning;
+
+		
+		/** @brief Path to directory of renderers. */
+		std::string mPathToRenderers;
+
+		/** @brief Path to directory of application assets. */
+		std::string mPathToAssets;
 		
 	};
 
-	
 }
 
 #endif

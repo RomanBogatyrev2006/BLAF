@@ -15,11 +15,32 @@ if (UNIX)
 	add_compile_definitions(BLAF_TARGET_UNIX)
 endif ()
 
+
+# --Adding subdirectories--
+
+# Core module
 add_subdirectory(sources/blafCore)
+# Pch module
 add_subdirectory(sources/blafPch)
+# Debug module
 add_subdirectory(sources/blafDebug)
+# File I/O module
+add_subdirectory(sources/blafFile)
+# Input module
 add_subdirectory(sources/blafInput)
+# Renderer module
 add_subdirectory(sources/blafRender)
+
+# --Platform dependent subdirectories--
+
+# Windows
+if (WIN32)
+	# DirectX 11
+	message(STATUS "Adding DirectX 11 renderer")
+	add_subdirectory(sources/renderers/DirectX11)
+endif ()
+
+
 
 add_library(BLAF INTERFACE)
 
@@ -29,8 +50,12 @@ endif()
 
 target_link_libraries(BLAF INTERFACE blafCore)
 target_link_libraries(BLAF INTERFACE blafDebug)
+target_link_libraries(BLAF INTERFACE blafFile)
 target_link_libraries(BLAF INTERFACE blafInput)
 target_link_libraries(BLAF INTERFACE blafRender)
+if (WIN32)
+	target_link_libraries(BLAF INTERFACE blafRender_DX11)
+endif()
 
 set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT blafCore)
 

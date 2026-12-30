@@ -25,10 +25,10 @@ struct WindowProperties
 	*/
 
 	/** @brief Position of window by X (Horizontal). */
-	int32_t x;
+	int32_t x = -1;
 
 	/** @brief Position of window by Y (Vertical). */
-	int32_t y;
+	int32_t y = -1;
 
 	/** @} */
 	
@@ -38,10 +38,10 @@ struct WindowProperties
 	*/
 
 	/** @brief Width of window (Horizontal size). */
-	int32_t width;
+	int32_t width = 640;
 
 	/** @brief Height of window (Vertical size). */
-	int32_t height;
+	int32_t height = 480;
 
 	/** @} */
 
@@ -51,30 +51,42 @@ struct WindowProperties
 	*/
 
 	/** @brief On which monitor is window located. (If value is -1, window will be positioned on the primary monitor.) */
-	uint8_t monitor;
+	uint8_t monitor = -1;
 
 	/** @brief On which monitor is fullscren window located. (If value is -1, window will be positioned on the primary monitor.) */
-	uint8_t monitorFullscreen;
+	uint8_t monitorFullscreen = -1;
 
 	/** @brief Fullscreen mode of window. */
-	FullscreenMode fullscreenMode;
+	FullscreenMode fullscreenMode = FullscreenMode::Windowed;
 
 	/** @brief Is Vsync of window enabled. */
-	bool vsync;
+	bool vsync = false;
 
 	/** @brief Window title. */
-	std::string title;
+	std::string title = "";
 
 	/** @brief Is Maximize button disabled. */
-	bool disableMaximize;
+	bool disableMaximize = true;
 
 	/** @brief Is Minimize button disabled. */
-	bool disableMinimize;
+	bool disableMinimize = false;
 
 	/** @brief Is Window borders innactive. */
-	bool disableBorders;
+	bool disableBorders = false;
 
 	/** @} */
+};
+
+struct MonitorProperties
+{
+	uint8_t monitorId = 0;
+
+	int32_t width = 800;
+
+	int32_t height = 600;
+
+	uint16_t refreshRate = 60;
+
 };
 
 #endif

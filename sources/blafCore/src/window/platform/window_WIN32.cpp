@@ -175,68 +175,81 @@ namespace BLAF
 	{
 		switch (msg)
 		{
-		// Window created.
-		case WM_CREATE:
-			break;
-
-		// Window destroyed. (Closed)
-		case WM_DESTROY:
-			Log_INFO("(WIN32) Window destroyed!");
-			PostQuitMessage(0);
-			break;
-
-		// Window closed.
-		case WM_CLOSE:
-			DestroyWindow(hWnd);
-			break;
-
-		// Window moved.
-		case WM_MOVE:
-			windowX = LOWORD(lp);
-			windowY = HIWORD(lp);
-			updateData = true;
-			break;
-
-		// Raw input update.
-		case WM_INPUT:
-		{
-			if (globalInputPointer)
+			// Window created.
+			case WM_CREATE:
 			{
-				globalInputPointer->InputHandling(reinterpret_cast<void*>(lp));
-				POINT mousePoint;
-				GetCursorPos(&mousePoint);
-				globalInputPointer->MousePositionHandling(mousePoint.x, mousePoint.y, relativeMouseX, relativeMouseY);
+				break;
 			}
-			break;
-		}
 
-		case WM_SETFOCUS:
-			//Log_LOG("SET FOCUS message.");
-			wasFocused = true;
-			updateData = true;
-			break;
-
-		case WM_KILLFOCUS:
-			//Log_LOG("KILL FOCUS message.");
-			wasFocused = false;
-			updateData = true;
-			ClipCursor(NULL);
-			break;
-
-		// Mouse moved.
-		case WM_MOUSEMOVE:
-			relativeMouseX = GET_X_LPARAM(lp);
-			relativeMouseY = GET_Y_LPARAM(lp);
-			break;
-
-		case WM_SETCURSOR:
-			if (LOWORD(lp) == HTCLIENT)
+			// Window destroyed. (Closed)
+			case WM_DESTROY:
 			{
-				ChangeCursor(cursorToChange);
+				Log_INFO("(WIN32) Window destroyed!");
+				PostQuitMessage(0);
+				break;
 			}
-			break;
 
-		//default: return DefWindowProc(hWnd, msg, wp, lp);
+			// Window closed.
+			case WM_CLOSE:
+			{
+				DestroyWindow(hWnd);
+				break;
+			}
+
+			// Window moved.
+			case WM_MOVE:
+			{
+				windowX = LOWORD(lp);
+				windowY = HIWORD(lp);
+				updateData = true;
+				break;
+			}
+
+			// Raw input update.
+			case WM_INPUT:
+			{
+				if (globalInputPointer)
+				{
+					globalInputPointer->InputHandling(reinterpret_cast<void*>(lp));
+					POINT mousePoint;
+					GetCursorPos(&mousePoint);
+					globalInputPointer->MousePositionHandling(mousePoint.x, mousePoint.y, relativeMouseX, relativeMouseY);
+				}
+				break;
+			}
+
+			// Window gets focus
+			case WM_SETFOCUS:
+			{
+				wasFocused = true;
+				updateData = true;
+				break;
+			}
+
+			// Window focus lost
+			case WM_KILLFOCUS:
+			{
+				wasFocused = false;
+				updateData = true;
+				ClipCursor(NULL);
+				break;
+			}
+
+			// Mouse moved.
+			case WM_MOUSEMOVE:
+				relativeMouseX = GET_X_LPARAM(lp);
+				relativeMouseY = GET_Y_LPARAM(lp);
+				break;
+
+			// Cursor changed
+			case WM_SETCURSOR:
+			{
+				if (LOWORD(lp) == HTCLIENT)
+				{
+					ChangeCursor(cursorToChange);
+				}
+				break;
+			}
 		}
 		return DefWindowProc(hWnd, msg, wp, lp);
 	}
@@ -352,7 +365,6 @@ namespace BLAF
 
 		if (updateData)
 		{
-			//ChangeCursor(mCursor);
 			bHasFocus = wasFocused;
 			if (!bHasFocus)
 			{
@@ -492,52 +504,32 @@ namespace BLAF
 		);
 	}
 
-	void Window::SetFullscreenMonitor(uint8_t monitor)
-	{
-		mProperties.monitorFullscreen = monitor;
-	}
+	void Window::SetFullscreenMonitor(uint8_t monitor) { mProperties.monitorFullscreen = monitor; }
 
-	void Window::SetFullscreenMode(FullscreenMode mode)
-	{
-		mProperties.fullscreenMode = mode;
-	}
+	void Window::SetFullscreenMode(FullscreenMode mode)	{ mProperties.fullscreenMode = mode; }
 
-	void Window::SetVsync(bool enabled)
-	{
-		mProperties.vsync = enabled;
-	}
+	void Window::SetVsync(bool enabled)	{ mProperties.vsync = enabled; }
 
 	void Window::SetCursor(DefaultCursors cursor)
 	{
-		//ChangeCursor(cursor);
-		mCursor = cursor;
-		cursorToChange = mCursor;
+		mCursor = cursor; cursorToChange = mCursor;
 	}
 
-	void Window::Focus()
-	{
-		SetFocus(GetPrivateNativeWindow(mNativeWindow));
-	}
+	void Window::Focus() { SetFocus(GetPrivateNativeWindow(mNativeWindow)); }
 
-	bool Window::HasFocus()
-	{
-		return bHasFocus;
-	}
+	bool Window::HasFocus()	{ return bHasFocus;	}
 
 	void Window::SetCursorVisible(bool visible)
 	{
-		bMouseShow = visible;
-		ShowCursor(visible);
+		bMouseShow = visible; ShowCursor(visible);
 	}
 
-	bool Window::IsCursorVisible()
-	{
-		return bMouseShow;
-	}
+	bool Window::IsCursorVisible() { return bMouseShow; }
 
 	void Window::SetMouseLock(bool enabled)
 	{
 		bMouseLock = enabled;
+
 		// Adjusting window size to client area AGAIN AGAIN AGAIN!!!
 		RECT winRectAdjust = { 0, 0, mProperties.width, mProperties.height };
 		AdjustWindowRect(&winRectAdjust, windowFlags, false);
@@ -548,10 +540,7 @@ namespace BLAF
 			mProperties.y + mProperties.height);
 	}
 
-	bool Window::IsMouseLocked()
-	{
-		return bMouseLock;
-	}
+	bool Window::IsMouseLocked() { return bMouseLock; }
 
 }
 

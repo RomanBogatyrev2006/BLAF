@@ -175,12 +175,18 @@ namespace BLAF
 		LeftButton			= 0x01,			// LEFT Mouse button
 		MiddleButton		= 0x02,			// MIDDLE Mouse button
 		RightButton			= 0x03,			// RIGHT Mouse button
+
+		Button1				= 0x01,			// 1st Mouse button (Alias to LEFT Mouse button)
+		Button2				= 0x03,			// 2nd Mouse button (Alias to RIGHT Mouse button)
+		Button3				= 0x02,			// 3rd Mouse button (Alias to MIDDLE Mouse button)
 		
 		ExtraButton1		= 0x04,			// 1st Extra Mouse button
 		ExtraButton2		= 0x05,			// 2nd Extra Mouse button
 
 		XButton1			= 0x04,			// Windows XButton 1 (Alias to 1st Extra Mouse button)
-		XButton2			= 0x05			// Windows XButton 2 (Alias to 2nd Extra Mouse button)
+		XButton2			= 0x05,			// Windows XButton 2 (Alias to 2nd Extra Mouse button)
+
+		MAX					= 0x06			// Maximum
 	};
 
 	/** @brief Scan code to Key code converter method.

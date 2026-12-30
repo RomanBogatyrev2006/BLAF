@@ -60,6 +60,7 @@ namespace BLAF
 		/** @brief Person cursor. */
 		Person				= 15
 	};
+
 }
 
 #endif

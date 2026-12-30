@@ -46,8 +46,9 @@ namespace BLAF
 		*	
 		*	@param level - Level of logging.
 		*	@param message - Message to log.
+		*	@param logToFile - Write message to log file.
 		*/
-		void Log(LogLevel level, const std::string& message);
+		void Log(LogLevel level, const std::string& message, bool logToFile = true);
 
 	private:
 		Logger(const Logger&) = delete;
@@ -97,19 +98,19 @@ namespace BLAF
 	*/
 
 	/** Log message with level: Log (Logger shortcut). */
-	void Log_LOG(const std::string& message);
+	void Log_LOG(const std::string& message, bool logToFile = true);
 
 	/** Log message with level: Info (Logger shortcut). */
-	void Log_INFO(const std::string& message);
+	void Log_INFO(const std::string& message, bool logToFile = true);
 
 	/** Log message with level: Warning (Logger shortcut). */
-	void Log_WARNING(const std::string& message);
+	void Log_WARNING(const std::string& message, bool logToFile = true);
 
 	/** Log message with level: Error (Logger shortcut). */
-	void Log_ERROR(const std::string& message);
+	void Log_ERROR(const std::string& message, bool logToFile = true);
 
 	/** Log message with level: Fatal (Logger shortcut). */
-	void Log_FATAL(const std::string& message);
+	void Log_FATAL(const std::string& message, bool logToFile = true);
 
 	/** @} */
 

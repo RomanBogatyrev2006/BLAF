@@ -82,7 +82,9 @@ namespace BLAF
 
 		/** @brief FPS timer. */
 		static inline double sFPSTimer = 0.0;
+
 	};
+
 }
 
 #endif

@@ -24,6 +24,7 @@ namespace BLAF
 		/** @brief Fatal exception. */
 		Fatal	= 4
 	};
+
 }
 
 #endif

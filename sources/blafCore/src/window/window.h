@@ -200,6 +200,11 @@ namespace BLAF
 		*/
 		bool IsMouseLocked();
 
+		/** @brief Get native window method.
+		*
+		*	@return Void pointer of native window (need to be
+		*	static_cast-ed to platform dependent window).
+		*/
 		void* GetNativeWindow() { return mNativeWindow; }
 
 		/** @} */
@@ -229,6 +234,7 @@ namespace BLAF
 		/** @brief Pointer to Input manager. */
 		Input* mInputPointer = nullptr;
 	};
+
 }
 
 #endif

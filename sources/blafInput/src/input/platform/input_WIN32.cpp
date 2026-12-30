@@ -5,6 +5,7 @@
 
 #include <input/input.h>
 #include <logger/logger.h>
+#include <window/window.h>
 #include <Windows.h>
 
 #include <Xinput.h>
@@ -13,10 +14,7 @@
 namespace BLAF
 {
 	Input::KeyboardInputMap Input::mKeyboard;
-	float Input::mMouseDeltaX, Input::mMouseDeltaY;
-	int32_t Input::mMouseX, Input::mMouseY;
-	int32_t Input::mMouseRelX, Input::mMouseRelY;
-	float Input::mWheel;
+	Input::MouseInputMap Input::mMouse;
 
 	// Register raw keyboard input
 	bool RegisterKeyboard(HWND hwnd)
@@ -42,6 +40,22 @@ namespace BLAF
 		return RegisterRawInputDevices(&rid, 1, sizeof(rid));
 	}
 
+	bool CanHandleInput(void* windowPointer, bool enabled)
+	{
+		Window* winCast = static_cast<Window*>(windowPointer);
+		bool hasFocus = winCast->HasFocus();
+		if (enabled)
+		{
+			return true;
+		}
+		else
+		{
+			return hasFocus;
+		}
+	}
+
+
+
 	void Input::UpdateKeyboardInput()
 	{
 		
@@ -53,8 +67,10 @@ namespace BLAF
 		mMouseDeltaY = 0;
 	}
 
-	void Input::UpdateGamepadInput()
+	void Input::UpdateGamepadInput(float deltaTime)
 	{
+		if (deltaTime == 0.0f) return;
+
 		uint32_t dwResult;
 		for (uint8_t i = 0; i < XUSER_MAX_COUNT; i++)
 		{
@@ -62,35 +78,99 @@ namespace BLAF
 			ZeroMemory(&state, sizeof(XINPUT_STATE));
 
 			dwResult = XInputGetState(i, &state);
-			mGamepads[i] = (dwResult == ERROR_SUCCESS);
+
+			// Is gamepad connected?
+			if (mGamepads[i].connected = (dwResult == ERROR_SUCCESS))
+			{
+				// --Rumble/Vibration--
+
+				XINPUT_VIBRATION xiv;
+				xiv.wLeftMotorSpeed = UINT16_MAX * mRumbleLeftMotor;
+				xiv.wRightMotorSpeed = UINT16_MAX * mRumbleRightMotor;
+				XInputSetState(dwResult, &xiv);
+
+				mRumbleLeftMotor = 0.0f;
+				mRumbleRightMotor = 0.0f;
+
+				for (int i = 0; i < mRumbles.size(); i++)
+				{
+					if (mRumbles[i].duration > 0.0f)
+					{
+						mRumbles[i].duration -= deltaTime;
+						if (mRumbles[i].motorLeft > mRumbleLeftMotor)
+						{
+							mRumbleLeftMotor = mRumbles[i].motorLeft;
+						}
+						if (mRumbles[i].motorRight > mRumbleRightMotor)
+						{
+							mRumbleRightMotor = mRumbles[i].motorRight;
+						}
+					}
+					else
+					{
+						mRumbles.erase(mRumbles.begin() + i);
+						--i;
+					}
+				}
+
+
+				// --Battery information--
+
+				XINPUT_BATTERY_INFORMATION battInfo;
+				XInputGetBatteryInformation(dwResult, XINPUT_DEVTYPE_GAMEPAD, &battInfo);
+				switch (battInfo.BatteryLevel)
+				{
+				case BATTERY_LEVEL_EMPTY:
+					mGamepads[i].battery = 0;
+					break;
+				case BATTERY_LEVEL_LOW:
+					mGamepads[i].battery = 1;
+					break;
+				case BATTERY_LEVEL_MEDIUM:
+					mGamepads[i].battery = 2;
+					break;
+				case BATTERY_LEVEL_FULL:
+					mGamepads[i].battery = 3;
+					break;
+				default:
+					mGamepads[i].battery = 3;
+					break;
+				}
+
+				Log_LOG("Gamepad "+std::to_string(i)+": Battery charge level: "+std::to_string(mGamepads[i].battery), false);
+			}
+			else
+			{
+				mGamepads[i].type = GamepadTypes::XSeries;
+				mGamepads[i].battery = 0;
+			}
 		}
 	}
 
 
-	Input::Input()
+	Input::Input(bool handleInputWithoutFocus) :
+		mMouseX(0), mMouseY(0), mMouseRelX(0), mMouseRelY(0),
+		mMouseDeltaX(0.0f), mMouseDeltaY(0.0f), mWheel(0.0f),
+		mGamepads{ {false, GamepadTypes::XSeries, 0} }, mRumbleLeftMotor(0.0f), mRumbleRightMotor(0.0f),
+		bInputWithoutFocus(handleInputWithoutFocus), mWindowPointer(nullptr)
 	{
-		mMouseDeltaX, mMouseDeltaY,
-		mWheel = 0.0f;
-
-		mMouseX, mMouseY,
-		mMouseRelX, mMouseRelY = 0;
-
-		mGamepads[0] = false;
-		mGamepads[1] = false;
-		mGamepads[2] = false;
-		mGamepads[3] = false;
+		
 	}
 
-	bool Input::Initialize(void* nativeWindow)
+	bool Input::Initialize(void* windowPointer)
 	{
-		if (!RegisterKeyboard(static_cast<HWND>(nativeWindow)))
+		mWindowPointer = windowPointer;
+		Window* winCast = static_cast<Window*>(mWindowPointer);
+		void* window = winCast->GetNativeWindow();
+
+		if (!RegisterKeyboard(static_cast<HWND>(window)))
 		{
 			Log_ERROR("(WIN32) Failed to register keyboard input!");
 			return false;
 		}
 			
-
-		if (!RegisterMouse(static_cast<HWND>(nativeWindow)))
+		
+		if (!RegisterMouse(static_cast<HWND>(window)))
 		{
 			Log_ERROR("(WIN32) Failed to register mouse input!");
 			return false;
@@ -102,7 +182,7 @@ namespace BLAF
 		mMouseX = cursorPoint.x;
 		mMouseY = cursorPoint.y;
 
-		UpdateGamepadInput();
+		UpdateGamepadInput(0.0f);
 
 		Log_INFO("(WIN32) Input manager was initialized successfully!");
 		return true;
@@ -179,27 +259,85 @@ namespace BLAF
 					USHORT buttonData = msRaw->data.mouse.usButtonData;
 					LONG lastX = msRaw->data.mouse.lLastX;
 					LONG lastY = msRaw->data.mouse.lLastY;
-					
-					bool isMouse1Up = (buttonFlags & RI_MOUSE_LEFT_BUTTON_UP);
-					bool isMouse1Down = (buttonFlags & RI_MOUSE_LEFT_BUTTON_DOWN);
 
-					bool isMouse2Up = (buttonFlags & RI_MOUSE_RIGHT_BUTTON_UP);
-					bool isMouse2Down = (buttonFlags & RI_MOUSE_RIGHT_BUTTON_DOWN);
+					if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
+					{
+						bool isMouse1Up = (buttonFlags & RI_MOUSE_LEFT_BUTTON_UP);
+						bool isMouse1Down = (buttonFlags & RI_MOUSE_LEFT_BUTTON_DOWN);
 
-					bool isMouse3Up = (buttonFlags & RI_MOUSE_MIDDLE_BUTTON_UP);
-					bool isMouse3Down = (buttonFlags & RI_MOUSE_MIDDLE_BUTTON_DOWN);
+						if (isMouse1Up)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::LeftButton)].isPressed = false;
+							mMouse.keys[static_cast<int>(MouseCodes::LeftButton)].wasPressed = false;
+						}
+						if (isMouse1Down)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::LeftButton)].isPressed = true;
+							mMouse.keys[static_cast<int>(MouseCodes::LeftButton)].wasReleased = false;
+						}
 
-					bool isMouse4Up = (buttonFlags & RI_MOUSE_BUTTON_4_UP);
-					bool isMouse4Down = (buttonFlags & RI_MOUSE_BUTTON_4_DOWN);
+						bool isMouse2Up = (buttonFlags & RI_MOUSE_RIGHT_BUTTON_UP);
+						bool isMouse2Down = (buttonFlags & RI_MOUSE_RIGHT_BUTTON_DOWN);
 
-					bool isMouse5Up = (buttonFlags & RI_MOUSE_BUTTON_5_UP);
-					bool isMouse5Down = (buttonFlags & RI_MOUSE_BUTTON_5_DOWN);
+						if (isMouse2Up)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::RightButton)].isPressed = false;
+							mMouse.keys[static_cast<int>(MouseCodes::RightButton)].wasPressed = false;
+						}
+						if (isMouse2Down)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::RightButton)].isPressed = true;
+							mMouse.keys[static_cast<int>(MouseCodes::RightButton)].wasReleased = false;
+						}
+
+						bool isMouse3Up = (buttonFlags & RI_MOUSE_MIDDLE_BUTTON_UP);
+						bool isMouse3Down = (buttonFlags & RI_MOUSE_MIDDLE_BUTTON_DOWN);
+
+						if (isMouse3Up)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::MiddleButton)].isPressed = false;
+							mMouse.keys[static_cast<int>(MouseCodes::MiddleButton)].wasPressed = false;
+						}
+						if (isMouse3Down)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::MiddleButton)].isPressed = true;
+							mMouse.keys[static_cast<int>(MouseCodes::MiddleButton)].wasReleased = false;
+						}
+
+						bool isMouse4Up = (buttonFlags & RI_MOUSE_BUTTON_4_UP);
+						bool isMouse4Down = (buttonFlags & RI_MOUSE_BUTTON_4_DOWN);
+
+						if (isMouse4Up)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton1)].isPressed = false;
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton1)].wasPressed = false;
+						}
+						if (isMouse4Down)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton1)].isPressed = true;
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton1)].wasReleased = false;
+						}
+
+						bool isMouse5Up = (buttonFlags & RI_MOUSE_BUTTON_5_UP);
+						bool isMouse5Down = (buttonFlags & RI_MOUSE_BUTTON_5_DOWN);
+
+						if (isMouse5Up)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton2)].isPressed = false;
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton2)].wasPressed = false;
+						}
+						if (isMouse5Down)
+						{
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton2)].isPressed = true;
+							mMouse.keys[static_cast<int>(MouseCodes::ExtraButton2)].wasReleased = false;
+						}
+					}
 
 					if (buttonFlags & RI_MOUSE_WHEEL)
 					{
 						SHORT wheelDelta = (SHORT)buttonData;
 						mWheel = -wheelDelta / 10.0f;
-						std::cout << mWheel << std::endl;
+						//std::cout << mWheel << std::endl;
 					}
 
 					mMouseDeltaX = lastX/10.0f;
@@ -229,10 +367,9 @@ namespace BLAF
 		UpdateMouseInput();
 	}
 
-	void Input::Update(float DeltaTime)
+	void Input::Update(float deltaTime)
 	{
-		UpdateGamepadInput();
-		
+		UpdateGamepadInput(deltaTime);
 	}
 
 	KeyState Input::GetKeyState(KeyCodes keyCode)
@@ -240,39 +377,98 @@ namespace BLAF
 		return mKeyboard.keys[static_cast<int>(keyCode)];
 	}
 
+
 	bool Input::OnKeyPressed(KeyCodes keyCode)
 	{
-		if ((!mKeyboard.keys[static_cast<int>(keyCode)].wasPressed)
-			&&
-			(mKeyboard.keys[static_cast<int>(keyCode)].isPressed))
+		if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
 		{
-			mKeyboard.keys[static_cast<int>(keyCode)].wasPressed = true;
-			return true;
+			if ((!mKeyboard.keys[static_cast<int>(keyCode)].wasPressed)
+				&&
+				(mKeyboard.keys[static_cast<int>(keyCode)].isPressed))
+			{
+				mKeyboard.keys[static_cast<int>(keyCode)].wasPressed = true;
+				return true;
+			}
 		}
 		return false;
 	}
 
 	bool Input::OnKeyReleased(KeyCodes keyCode)
 	{
-		if ((!mKeyboard.keys[static_cast<int>(keyCode)].wasReleased)
-			&&
-			(!mKeyboard.keys[static_cast<int>(keyCode)].isPressed))
+		if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
 		{
-			mKeyboard.keys[static_cast<int>(keyCode)].wasReleased = true;
-			return true;
+			if ((!mKeyboard.keys[static_cast<int>(keyCode)].wasReleased)
+				&&
+				(!mKeyboard.keys[static_cast<int>(keyCode)].isPressed))
+			{
+				mKeyboard.keys[static_cast<int>(keyCode)].wasReleased = true;
+				return true;
+			}
 		}
 		return false;
 	}
 
 	bool Input::IsKeyHolding(KeyCodes keyCode)
 	{
-		return mKeyboard.keys[static_cast<int>(keyCode)].isPressed;
+		if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
+		{
+			return mKeyboard.keys[static_cast<int>(keyCode)].isPressed;
+		}
+		return false;
 	}
+
+	bool Input::OnMouseButtonPressed(MouseCodes mouseCode)
+	{
+		if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
+		{
+			if ((!mMouse.keys[static_cast<int>(mouseCode)].wasPressed)
+				&&
+				(mMouse.keys[static_cast<int>(mouseCode)].isPressed))
+			{
+				mMouse.keys[static_cast<int>(mouseCode)].wasPressed = true;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool Input::OnMouseButtonReleased(MouseCodes mouseCode)
+	{
+		if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
+		{
+			if ((!mMouse.keys[static_cast<int>(mouseCode)].wasReleased)
+				&&
+				(!mMouse.keys[static_cast<int>(mouseCode)].isPressed))
+			{
+				mMouse.keys[static_cast<int>(mouseCode)].wasReleased = true;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool Input::IsMouseButtonHolding(MouseCodes mouseCode)
+	{
+		if (CanHandleInput(mWindowPointer, bInputWithoutFocus))
+		{
+			return mMouse.keys[static_cast<int>(mouseCode)].isPressed;
+		}
+		return false;
+	}
+
 
 	int32_t Input::GetMouseX() { return mMouseX; }
 
 	int32_t Input::GetMouseY() { return mMouseY; }
 
+	int32_t Input::GetMouseRelativeX() { return mMouseRelX; }
+
+	int32_t Input::GetMouseRelativeY() { return mMouseRelY; }
+	
+	float Input::GetMouseDeltaX() { return mMouseDeltaX; }
+
+	float Input::GetMouseDeltaY() { return mMouseDeltaY; }
+	
 	void Input::SetMouseX(int32_t newX)
 	{
 		SetCursorPos(newX, mMouseY);
@@ -291,10 +487,17 @@ namespace BLAF
 		mMouseX = newX;	mMouseY = newY;
 	}
 
-	float Input::GetMouseDeltaX() { return mMouseDeltaX; }
+	void Input::AppendRumble(float duration, float motorLeft, float motorRight)
+	{
+		Rumble rumble{ duration, std::clamp(motorLeft, 0.0f, 1.0f), std::clamp(motorRight, 0.0f, 1.0f) };
+		mRumbles.push_back(rumble);
+	}
 
-	float Input::GetMouseDeltaY() { return mMouseDeltaY; }
-	
+	void Input::ClearRumble()
+	{
+		mRumbles.clear();
+	}
+
 }
 
 #endif

@@ -1,0 +1,9 @@
+set(BLAFRENDER_DX11_RENDER_HEADERS
+	src/render_DX11/render.h
+)
+
+set(BLAFRENDER_DX11_RENDER_SOURCES
+	src/render_DX11/render.cpp
+)
+
+source_group("Renderers" FILES ${BLAFRENDER_DX11_RENDER_HEADERS} ${BLAFRENDER_DX11_RENDER_SOURCES})

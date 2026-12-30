@@ -1,6 +1,8 @@
 set(BLAFINPUT_INPUT_HEADERS
 	src/input/input.h
 	src/input/keycodes.h
+	src/input/structs.h
+	src/input/enums.h
 )
 
 set(BLAFINPUT_INPUT_SOURCES

@@ -64,6 +64,7 @@ namespace BLAF
 	{
 		return sFPS > 0 ? (1000.0 / static_cast<double>(sFPS)) : 0.0;
 	}
+
 }
 
 #endif

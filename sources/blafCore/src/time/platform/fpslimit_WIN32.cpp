@@ -43,6 +43,7 @@ namespace BLAF
 	void FPSLimiter::SetLimit(uint16_t fps) { sTargetFPS = fps > 0 ? fps : 0; }
 
 	void FPSLimiter::SetEnabled(bool enabled) { sEnabled = enabled; }
+
 }
 
 #endif
